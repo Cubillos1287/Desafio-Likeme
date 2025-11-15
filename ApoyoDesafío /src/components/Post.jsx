@@ -1,16 +1,19 @@
 function Post({
-  post: { id, titulo, img, descripcion, likes },
+  post: { id, titulo, url, descripcion, likes },
   like,
   eliminarPost,
 }) {
   return (
-    <div className="card col-12 col-sm-4 d-inline mx-0 px-3">
-      <div className="card-body  p-0">
+    // Contenedor de columna (grid de Bootstrap)
+    <div className="col-12 col-sm-4 mb-4">
+      {/* Tarjeta Bootstrap */}
+      <div className="card h-100">
         <img
-          className="card-img-top "
-          src={img}
+          className="card-img-top"
+          src={url}
+          alt={titulo}
         />
-        <div className="p-3">
+        <div className="card-body p-3">
           <h4 className="card-title">{titulo}</h4>
           <p className="card-text">{descripcion}</p>
           <div className="d-flex justify-content-between align-items-center">
@@ -35,3 +38,4 @@ function Post({
 }
 
 export default Post;
+

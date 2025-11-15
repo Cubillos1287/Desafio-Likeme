@@ -6,8 +6,8 @@ const app = express();
 const PORT = 3000;
 
 
-app.use(cors());          
-app.use(express.json());   
+app.use(cors());
+app.use(express.json());
 
 
 const pool = new pg.Pool({
@@ -24,7 +24,7 @@ app.get("/posts", async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.log("Error en GET /posts:", error);
-    res.status(500).send("Error al obtener los posts");
+    res.status(500).json({ok: false, msg: "Error al obtener los posts"});
   }
 });
 
@@ -35,20 +35,66 @@ app.post("/posts", async (req, res) => {
 
     console.log("Datos recibidos:", req.body);
     if (!titulo || !url || !descripcion) {
-      return res.status(400).send("Faltan campos requeridos");
+      return res.status(400).json({ ok: false, msg: "Faltan datos obligatorios" });
     }
+    const consulta= `
+      INSERT INTO posts (titulo, url, descripcion, likes)
+      VALUES ($1, $2, $3, 0)
+      RETURNING *;
+    `;
+    const values = [titulo, url, descripcion];
+    const result = await pool.query( consulta, values);
 
-    const result = await pool.query(
-      "INSERT INTO posts (titulo, img, descripcion, likes) VALUES ($1, $2, $3, 0) RETURNING *",
-      [titulo, url, descripcion]
-    );
-
-    res.status(201).json(result.rows[0]);
+    res.status(201).json({ ok: true, data: result.rows[0] });
   } catch (error) {
     console.log("Error en POST /posts:", error);
-    res.status(500).send("Error al crear el post");
+    res.status(500).json({ ok: false, msg: "Error al crear el post" });
   }
 });
+
+app.put("/posts/like/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const consulta = `
+      UPDATE posts SET likes = likes + 1 WHERE id = $1 RETURNING *;
+    `;
+
+    const values = [id];
+    const result = await pool.query(consulta, values);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ ok: false, msg: "Post no encontrado" });
+    }
+    res.json({ ok: true, data: result.rows[0] });
+
+  } catch (error) {
+    console.error("Error en PUT /posts/like/:id:", error);
+    res.status(500).json({ ok: false, msg: "Error al dar like al post" });
+  }
+});
+
+app.delete("/posts/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const consulta = `
+      DELETE FROM posts WHERE id = $1;
+    `;
+
+    const values = [id];
+    const result = await pool.query(consulta, values);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ ok: false, msg: "Post no encontrado" });
+    }
+    res.json({ ok: true, msg: "Post eliminado correctamente" });
+
+  } catch (error) {
+    console.error("Error en DELETE /posts/:id:", error);
+    res.status(500).json({ ok: false, msg: "Error al eliminar el post" });
+  }
+});
+
 
 
 app.listen(PORT, () => {
